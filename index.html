@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#3E1F15">
+    <title>Parada Obrigatória</title>
+    <style>
+        :root { --amarelo: #FFC107; --marrom: #3E1F15; --vermelho: #BC0000; --gelo: #F4F4F4; --laranja: #A67C52; }
+        body { margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; background: var(--gelo); overflow-x: hidden; }
+        * { box-sizing: border-box; }
+
+        /* HEADER E AREA SECRETA */
+        .topo-loja { background: var(--amarelo); padding-bottom: 60px; text-align: center; position: relative; border-bottom: 4px solid #fff; }
+        .banner-admin { height: 140px; background: var(--marrom); width: 100%; object-fit: cover; }
+        .area-secreta { position: absolute; top: 15px; right: 15px; display: flex; flex-direction: column; align-items: flex-end; z-index: 100; }
+        .txt-fachada { color: #fff; font-size: 14px; cursor: pointer; font-weight: bold; opacity: 0.8; padding: 5px; }
+        .btn-admin-real { background: var(--laranja); border: 2px solid #fff; color: #fff; padding: 8px 12px; border-radius: 8px; font-weight: bold; display: none; cursor: pointer; margin-top: 5px; }
+        .btn-sair-admin { background: #333; color: #fff; border: 2px solid #fff; padding: 8px 12px; border-radius: 8px; display: none; cursor: pointer; margin-top: 5px; }
+
+        .perfil-loja { width: 105px; height: 105px; position: absolute; left: 50%; transform: translateX(-50%); bottom: -50px; z-index: 10; }
+        .perfil-loja img { width: 100%; height: 100%; border-radius: 50%; border: 4px solid white; object-fit: cover; background: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .btn-camera { position: absolute; background: var(--laranja); color: white; border: 2px solid white; border-radius: 50%; display: none; align-items: center; justify-content: center; cursor: pointer; z-index: 20; width: 40px; height: 40px; }
+        .cam-banner { top: 10px; left: 10px; }
+        .cam-perfil { bottom: 0; right: 0; width: 35px; height: 35px; }
+
+        /* NAVEGAÇÃO */
+        .info-container { margin-top: 60px; text-align: center; padding: 10px; }
+        .nav-tabs { display: flex; overflow-x: auto; padding: 15px; gap: 20px; border-bottom: 1px solid #eee; position: sticky; top: 0; background: #fff; z-index: 90; scrollbar-width: none; }
+        .nav-tabs::-webkit-scrollbar { display: none; }
+        .nav-tabs span { white-space: nowrap; font-weight: bold; color: #aaa; cursor: pointer; text-transform: uppercase; font-size: 12px; }
+        .nav-tabs .ativa { color: var(--marrom); border-bottom: 3px solid var(--marrom); padding-bottom: 5px; }
+
+        /* LISTA DE PRODUTOS */
+        .lista-itens { padding: 15px; padding-bottom: 150px; }
+        .card-produto { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: white; border-radius: 18px; margin-bottom: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.04); cursor: pointer; border: 1px solid #f0f0f0; }
+        .produto-detalhe { flex: 1; }
+        .produto-img-box { width: 90px; height: 90px; margin-left: 15px; }
+        .produto-img-box img { width: 100%; height: 100%; border-radius: 12px; object-fit: cover; background: #f4f4f4; }
+        .modo-edicao .editavel { border: 1px dashed var(--laranja); background: rgba(166,124,82,0.05); padding: 2px 5px; border-radius: 4px; }
+
+        /* MODAIS E ALERTAS */
+        .modal-full { position: fixed; bottom: -100%; left: 0; width: 100%; height: 94%; background: white; z-index: 1000; transition: 0.4s cubic-bezier(0.17, 0.84, 0.44, 1); border-radius: 25px 25px 0 0; display: flex; flex-direction: column; overflow: hidden; }
+        .modal-full.aberto { bottom: 0; }
+        .modal-content { flex: 1; overflow-y: auto; padding: 20px; }
+        .fechar-x { position: absolute; top: 15px; left: 15px; font-size: 22px; border: none; background: rgba(255,255,255,0.9); border-radius: 50%; width: 40px; height: 40px; font-weight: bold; z-index: 1100; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .btn-final { background: var(--vermelho); color: white; border: none; width: 90%; padding: 18px; border-radius: 15px; font-weight: bold; font-size: 17px; cursor: pointer; margin: 10px auto; display: block; }
+        
+        .box-adicional { display: flex; justify-content: space-between; padding: 12px; border-bottom: 1px solid #f5f5f5; align-items: center; }
+        .btn-qtd { width:40px; height:40px; border-radius:10px; border:none; font-size:22px; font-weight:bold; background:#f0f0f0; color: var(--marrom); cursor:pointer; }
+        
+        .input-form { width: 100%; padding: 12px; margin-bottom: 15px; border-radius: 10px; border: 1px solid #ddd; outline: none; background: #fcfcfc; }
+        .input-moeda-admin { border: 1px dashed var(--laranja); color: var(--vermelho); font-weight: bold; font-size: 20px; width: 140px; text-align: center; border-radius: 8px; outline: none; }
+        
+        .custom-alert-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); backdrop-filter: blur(3px); z-index: 9999; display: none; align-items: center; justify-content: center; }
+        .custom-alert-box { background: white; border-radius: 20px; padding: 25px; width: 85%; max-width: 320px; text-align: center; }
+
+        .barra-rodape { position: fixed; bottom: 0; left: 0; width: 100%; background: #fff; padding: 15px; border-top: 1px solid #eee; text-align: center; z-index: 150; }
+    </style>
+</head>
+<body id="corpo-site">
+
+    <div id="custom-alert" class="custom-alert-overlay">
+        <div class="custom-alert-box">
+            <h3 id="alert-title">Aviso</h3>
+            <p id="alert-msg">Mensagem</p>
+            <button onclick="document.getElementById('custom-alert').style.display='none'" class="btn-final" style="width:100%; background:var(--amarelo); color:#000;">ENTENDI</button>
+        </div>
+    </div>
+
+    <div id="custom-prompt" class="custom-alert-overlay" style="z-index: 2500;">
+        <div class="custom-alert-box">
+            <h3>Novo Adicional</h3>
+            <input type="text" id="prompt-nome" class="input-form" placeholder="Nome (Ex: Queijo)">
+            <input type="text" id="prompt-preco" class="input-form" placeholder="Valor (Ex: 2,50)" oninput="mascaraValorBR(this)">
+            <div style="display:flex; gap:10px;">
+                <button onclick="document.getElementById('custom-prompt').style.display='none'" class="input-form" style="background:#eee; border:none;">Cancelar</button>
+                <button onclick="salvarNovoAdicional()" class="input-form" style="background:#25D366; color:white; border:none; font-weight:bold;">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="box-senha" class="custom-alert-overlay" style="background: rgba(0,0,0,0.9);">
+        <div class="custom-alert-box">
+            <h3>🔐 Acesso Proprietário</h3>
+            <input type="password" id="senha-valida" class="input-form" placeholder="Senha" style="text-align: center;">
+            <button onclick="conferirSenha()" class="btn-final" style="width:100%; background:var(--amarelo); color:#000;">ENTRAR</button>
+            <p onclick="document.getElementById('box-senha').style.display='none'" style="cursor:pointer; color:#666; margin-top:15px;">Cancelar</p>
+        </div>
+    </div>
+
+    <div class="topo-loja">
+        <div class="area-secreta">
+            <span class="txt-fachada" onclick="let b=document.getElementById('btn-admin-secreto'); b.style.display=b.style.display==='block'?'none':'block';">Bem-vindo</span>
+            <button id="btn-admin-secreto" class="btn-admin-real" onclick="document.getElementById('box-senha').style.display='flex'">⚙️ MODO EDIÇÃO</button>
+            <button id="btn-sair-admin" class="btn-sair-admin" onclick="location.reload()">🚪 SAIR (PÁG. CLIENTE)</button>
+        </div>
+        <button class="btn-camera cam-banner" id="btn-cam-banner" onclick="document.getElementById('file-banner').click()">📸</button>
+        <input type="file" id="file-banner" style="display:none" onchange="previewImg(this, 'banner-img')">
+        <img src="banner.jpg" class="banner-admin" id="banner-img" onerror="this.src='https://via.placeholder.com/800x140?text=Banner'">
+        <div class="perfil-loja">
+            <button class="btn-camera cam-perfil" id="btn-cam-perfil" onclick="document.getElementById('file-perfil').click()">📸</button>
+            <input type="file" id="file-perfil" style="display:none" onchange="previewImg(this, 'perfil-img')">
+            <img src="logo.png" id="perfil-img" onerror="this.src='https://via.placeholder.com/100?text=LOGO'">
+        </div>
+    </div>
+
+    <div class="info-container">
+        <h2 id="nome-loja-txt" class="editavel" onclick="if(eAdmin) this.contentEditable=true">Parada Obrigatória</h2>
+        <p>📍 Recanto das Emas | 🛵 WhatsApp: <span id="whatsapp-loja" class="editavel" onclick="if(eAdmin) this.contentEditable=true">5561982297102</span></p>
+    </div>
+
+    <div class="nav-tabs" id="menu-tabs">
+        <span id="aba-destaques" class="ativa" onclick="mudarPara('destaques')">Destaques</span>
+        <span id="aba-jantinha" onclick="mudarPara('jantinha')">Jantinha</span>
+        <span id="aba-lanches" onclick="mudarPara('lanches')">Lanches</span>
+        <span id="aba-promocoes" onclick="mudarPara('promocoes')">Promoções</span>
+        <span id="aba-bebidas" onclick="mudarPara('bebidas')">Bebidas</span>
+        <span id="aba-sobremesa" onclick="mudarPara('sobremesa')">Sobremesas</span>
+    </div>
+
+    <div id="lista-itens" class="lista-itens"></div>
+
+    <div class="barra-rodape">
+        <button id="btn-footer-cliente" class="btn-final" onclick="abrirCheckout()">Veja meu pedido</button>
+        <button id="btn-footer-salvar" class="btn-final" style="background:#25D366; display:none;" onclick="salvarTudoNuvem()">✅ SALVAR TUDO NA NUVEM</button>
+    </div>
+
+    <div id="modal-produto" class="modal-full">
+        <button class="fechar-x" onclick="document.getElementById('modal-produto').classList.remove('aberto')">✕</button>
+        <div class="modal-content">
+            <div style="height: 250px; background: #eee; position: relative; border-radius: 15px; overflow: hidden;">
+                <img id="m-foto" src="" style="width: 100%; height: 100%; object-fit: cover;">
+                <button class="btn-camera" id="btn-cam-prod" style="bottom:10px; right:10px; display:none" onclick="document.getElementById('file-prod').click()">📸</button>
+                <input type="file" id="file-prod" style="display:none" onchange="previewImg(this, 'm-foto')">
+            </div>
+            <h2 id="m-nome" class="editavel" onclick="if(eAdmin) this.contentEditable=true" style="margin-top:20px;">Nome</h2>
+            <p id="m-desc" class="editavel" onclick="if(eAdmin) this.contentEditable=true" style="color:#666;">Descrição</p>
+            <div style="margin: 15px 0;">
+                <span style="color:var(--vermelho); font-weight:bold; font-size: 1.2em;">R$ </span>
+                <input type="text" id="m-preco-input" class="input-moeda-admin" oninput="mascaraValorBR(this)">
+            </div>
+            
+            <div id="area-quantidade">
+                <hr><h4>Quantidade</h4>
+                <div style="display: flex; align-items: center; gap: 25px;">
+                    <button onclick="mudarQtd(-1)" class="btn-qtd">−</button>
+                    <span id="txt-qtd" style="font-size: 22px; font-weight: bold;">1</span>
+                    <button onclick="mudarQtd(1)" class="btn-qtd">+</button>
+                </div>
+            </div>
+
+            <div id="area-adicionais">
+                <hr><h4>Adicionais</h4>
+                <div id="lista-adicionais"></div>
+                <button id="btn-novo-add" onclick="document.getElementById('custom-prompt').style.display='flex'" style="display:none; width:100%; padding:10px; border:2px dashed var(--laranja); background:none; border-radius:10px; color:var(--laranja); font-weight:bold; margin-top:10px;">+ NOVO ADICIONAL</button>
+            </div>
+        </div>
+        <div style="padding: 10px;"><button id="btn-acao-modal" class="btn-final" onclick="acaoModal()">AÇÃO</button></div>
+    </div>
+
+    <div id="modal-checkout" class="modal-full" style="z-index: 1500;">
+        <button class="fechar-x" onclick="document.getElementById('modal-checkout').classList.remove('aberto')">✕</button>
+        <div class="modal-content" style="padding-top: 50px;">
+            <h2>Seu Pedido</h2>
+            <div id="resumo-carrinho" style="background: #fff; padding: 15px; border-radius: 15px; border: 1px solid #eee;"></div>
+            <h3 style="text-align: right; margin-top:15px;">Total: R$ <span id="checkout-total">0,00</span></h3>
+            <div style="display:flex; gap:10px; margin:20px 0;">
+                <button onclick="setEntrega(true)" id="btn-entrega" style="flex:1; padding:15px; border-radius:10px; border:none; background:var(--marrom); color:white; font-weight:bold;">Entrega</button>
+                <button onclick="setEntrega(false)" id="btn-retirada" style="flex:1; padding:15px; border-radius:10px; border:none; background:#eee; font-weight:bold;">Retirada</button>
+            </div>
+            <div id="form-endereco">
+                <input type="text" id="c-bairro" class="input-form" placeholder="Bairro">
+                <input type="text" id="c-quadra" class="input-form" placeholder="Quadra">
+                <input type="text" id="c-casa" class="input-form" placeholder="Casa">
+            </div>
+            <select class="input-form" id="forma-pagamento"><option>Dinheiro</option><option>Cartão</option><option>PIX</option></select>
+            <button class="btn-final" style="background: #25D366;" onclick="enviarWhatsApp()">ENVIAR AO WHATSAPP</button>
+        </div>
+    </div>
+
+    <script>
+        // O SEU LINK DA NUVEM AQUI:
+        const FIREBASE_URL = "https://meu-cardapio-c69d7-default-rtdb.firebaseio.com/";
+        
+        let eAdmin = false, db = { destaques: [], jantinha: [], lanches: [], promocoes: [], bebidas: [], sobremesa: [] };
+        let abaAtual = 'destaques', itemAtual = null, carrinho = [], qtdAtual = 1, entregaAtiva = true;
+
+        function mascaraValorBR(i) {
+            let v = i.value.replace(/\D/g, "");
+            v = (v / 100).toFixed(2).replace(".", ",");
+            v = v.replace(/(\d)(?=(\d{3})+(?!\d))/g, "$1.");
+            i.value = v;
+        }
+
+        // CARREGA DA NUVEM SEM CACHE (Isso resolve o erro de atualizar a página e não mostrar os produtos pro cliente)
+        async function carregarDadosNuvem() {
+            try {
+                const url = FIREBASE_URL + "cardapio.json?v=" + new Date().getTime(); 
+                const res = await fetch(url, { cache: "no-store" });
+                const data = await res.json();
+                if(data && data.produtos) {
+                    const categorias = ['destaques', 'jantinha', 'lanches', 'promocoes', 'bebidas', 'sobremesa'];
+                    categorias.forEach(cat => { db[cat] = data.produtos[cat] || []; });
+                    document.getElementById('nome-loja-txt').innerText = data.nome || "Parada Obrigatória";
+                    document.getElementById('whatsapp-loja').innerText = data.zap || "5561982297102";
+                    if(data.banner) document.getElementById('banner-img').src = data.banner;
+                    if(data.perfil) document.getElementById('perfil-img').src = data.perfil;
+                }
+                mudarPara('destaques');
+            } catch(e) { mudarPara('destaques'); }
+        }
+
+        async function salvarTudoNuvem() {
+            const payload = { 
+                produtos: db, 
+                nome: document.getElementById('nome-loja-txt').innerText, 
+                zap: document.getElementById('whatsapp-loja').innerText,
+                banner: document.getElementById('banner-img').src, 
+                perfil: document.getElementById('perfil-img').src 
+            };
+            try {
+                await fetch(FIREBASE_URL + "cardapio.json", { method: 'PUT', body: JSON.stringify(payload) });
+                mostrarAlerta("Sucesso", "Tudo salvo na nuvem com sucesso!");
+            } catch(e) { mostrarAlerta("Erro", "Falha ao gravar na nuvem."); }
+        }
+
+        function mudarPara(cat) {
+            abaAtual = cat;
+            document.querySelectorAll('.nav-tabs span').forEach(s => s.classList.remove('ativa'));
+            const tab = document.getElementById('aba-' + cat);
+            if(tab) tab.classList.add('ativa');
+
+            const lista = document.getElementById('lista-itens');
+            lista.innerHTML = `<h3>${cat.toUpperCase()}</h3>`;
+            
+            if(db[cat] && db[cat].length > 0) {
+                db[cat].forEach((p, i) => {
+                    lista.innerHTML += `
+                    <div class="card-produto" onclick="abrirModal('${cat}', ${i})">
+                        <div class="produto-detalhe">
+                            <strong>${p.nome}</strong><br><small>${p.desc}</small><br>
+                            <strong>R$ ${p.preco.toLocaleString('pt-BR', {minimumFractionDigits:2})}</strong>
+                        </div>
+                        <div class="produto-img-box"><img src="${p.foto || 'https://via.placeholder.com/100'}"></div>
+                    </div>`;
+                });
+            } else {
+                lista.innerHTML += `<p style="text-align:center; color:#999; padding:20px;">Nenhum produto em ${cat}.</p>`;
+            }
+            if(eAdmin) lista.innerHTML += `<button onclick="novoItem()" style="width:100%; padding:15px; border:2px dashed var(--laranja); border-radius:15px; color:var(--laranja); font-weight:bold; background:none; margin-top:10px;">+ NOVO EM ${cat.toUpperCase()}</button>`;
+        }
+
+        function novoItem() {
+            if(!db[abaAtual]) db[abaAtual] = [];
+            db[abaAtual].push({ nome: "Novo Item", desc: "Descrição...", preco: 0, foto: "", adicionais: [] });
+            mudarPara(abaAtual);
+        }
+
+        function abrirModal(cat, index) {
+            itemAtual = { cat, index };
+            const p = db[cat][index];
+            qtdAtual = 1;
+
+            document.getElementById('m-nome').innerText = p.nome;
+            document.getElementById('m-desc').innerText = p.desc;
+            document.getElementById('m-foto').src = p.foto || 'https://via.placeholder.com/400x250';
+            document.getElementById('m-preco-input').value = p.preco.toLocaleString('pt-BR', {minimumFractionDigits:2});
+            document.getElementById('txt-qtd').innerText = qtdAtual;
+            
+            document.getElementById('m-nome').contentEditable = eAdmin;
+            document.getElementById('m-desc').contentEditable = eAdmin;
+            document.getElementById('m-preco-input').readOnly = !eAdmin;
+            
+            document.getElementById('btn-cam-prod').style.display = eAdmin ? 'flex' : 'none';
+            document.getElementById('btn-novo-add').style.display = eAdmin ? 'block' : 'none';
+            document.getElementById('area-quantidade').style.display = eAdmin ? 'none' : 'block';
+
+            renderizarAdicionais();
+            document.getElementById('modal-produto').classList.add('aberto');
+        }
+
+        function renderizarAdicionais() {
+            const p = db[itemAtual.cat][itemAtual.index];
+            const area = document.getElementById('lista-adicionais');
+            area.innerHTML = "";
+            (p.adicionais || []).forEach((a, idx) => {
+                area.innerHTML += `
+                    <div class="box-adicional">
+                        <span>${a.nome} (+ R$ ${a.preco.toLocaleString('pt-BR', {minimumFractionDigits:2})})</span>
+                        ${eAdmin ? `<button onclick="removerAdd(${idx})" style="color:red; background:none; border:none; font-weight:bold;">X</button>` : `<input type="checkbox" class="add-check" value="${a.preco}" data-nome="${a.nome}" onchange="calcPreco()">`}
+                    </div>`;
+            });
+            calcPreco();
+        }
+
+        function calcPreco() {
+            if(eAdmin) {
+                document.getElementById('btn-acao-modal').innerText = "CONCLUIR EDIÇÃO";
+                return;
+            }
+            const p = db[itemAtual.cat][itemAtual.index];
+            let vAdds = 0;
+            document.querySelectorAll('.add-check:checked').forEach(c => vAdds += parseFloat(c.value));
+            let total = (p.preco * qtdAtual) + vAdds;
+            document.getElementById('btn-acao-modal').innerText = "ADICIONAR R$ " + total.toLocaleString('pt-BR', {minimumFractionDigits:2});
+        }
+
+        function mudarQtd(v) { if(qtdAtual + v > 0) { qtdAtual += v; document.getElementById('txt-qtd').innerText = qtdAtual; calcPreco(); } }
+
+        function salvarNovoAdicional() {
+            const nome = document.getElementById('prompt-nome').value;
+            const preco = parseFloat(document.getElementById('prompt-preco').value.replace(/\./g, "").replace(",", "."));
+            if(nome && !isNaN(preco)) {
+                if(!db[itemAtual.cat][itemAtual.index].adicionais) db[itemAtual.cat][itemAtual.index].adicionais = [];
+                db[itemAtual.cat][itemAtual.index].adicionais.push({nome, preco});
+                document.getElementById('custom-prompt').style.display='none';
+                abrirModal(itemAtual.cat, itemAtual.index);
+            }
+        }
+
+        function removerAdd(idx) { db[itemAtual.cat][itemAtual.index].adicionais.splice(idx, 1); abrirModal(itemAtual.cat, itemAtual.index); }
+
+        function acaoModal() {
+            const p = db[itemAtual.cat][itemAtual.index];
+            if(eAdmin) {
+                p.nome = document.getElementById('m-nome').innerText;
+                p.desc = document.getElementById('m-desc').innerText;
+                p.foto = document.getElementById('m-foto').src;
+                p.preco = parseFloat(document.getElementById('m-preco-input').value.replace(/\./g, "").replace(",", "."));
+                document.getElementById('modal-produto').classList.remove('aberto');
+                mudarPara(abaAtual);
+            } else {
+                let vAdds = 0; let addsNames = [];
+                document.querySelectorAll('.add-check:checked').forEach(cb => { addsNames.push(cb.getAttribute('data-nome')); vAdds += parseFloat(cb.value); });
+                carrinho.push({ nome: p.nome, qtd: qtdAtual, total: (p.preco * qtdAtual) + vAdds, adicionais: addsNames });
+                document.getElementById('modal-produto').classList.remove('aberto');
+                mostrarAlerta("Carrinho", "Item adicionado com sucesso!");
+            }
+        }
+
+        function conferirSenha() {
+            if(document.getElementById('senha-valida').value === "1234") {
+                eAdmin = true; document.getElementById('box-senha').style.display = 'none';
+                document.body.classList.add('modo-edicao');
+                document.getElementById('btn-sair-admin').style.display = 'block';
+                document.getElementById('btn-footer-salvar').style.display = 'block';
+                document.getElementById('btn-footer-cliente').style.display = 'none';
+                document.getElementById('btn-cam-banner').style.display = 'flex';
+                document.getElementById('btn-cam-perfil').style.display = 'flex';
+                mudarPara(abaAtual);
+            } else { mostrarAlerta("Erro", "Senha Incorreta!"); }
+        }
+
+        function abrirCheckout() {
+            if(!carrinho.length) return mostrarAlerta("Vazio", "Seu carrinho está vazio");
+            let h = '', t = 0;
+            carrinho.forEach((item, i) => {
+                t += item.total;
+                h += `<div style="padding:10px 0;border-bottom:1px solid #eee;"><strong>${item.qtd}x ${item.nome}</strong> <button onclick="carrinho.splice(${i},1);abrirCheckout()" style="float:right;color:red;background:none;border:none;font-weight:bold;">X</button><br><small>${item.adicionais.join(', ')}</small><br><strong>R$ ${item.total.toLocaleString('pt-BR',{minimumFractionDigits:2})}</strong></div>`;
+            });
+            document.getElementById('resumo-carrinho').innerHTML = h;
+            document.getElementById('checkout-total').innerText = t.toLocaleString('pt-BR',{minimumFractionDigits:2});
+            document.getElementById('modal-checkout').classList.add('aberto');
+        }
+
+        function setEntrega(isE) {
+            entregaAtiva = isE;
+            document.getElementById('btn-entrega').style.background = isE ? 'var(--marrom)' : '#eee';
+            document.getElementById('btn-entrega').style.color = isE ? '#fff' : '#000';
+            document.getElementById('btn-retirada').style.background = !isE ? 'var(--marrom)' : '#eee';
+            document.getElementById('btn-retirada').style.color = !isE ? '#fff' : '#000';
+            document.getElementById('form-endereco').style.display = isE ? 'block' : 'none';
+        }
+
+        function enviarWhatsApp() {
+            let n = document.getElementById('whatsapp-loja').innerText.replace(/\D/g, "");
+            let txt = "*NOVO PEDIDO*\n\n", t = 0;
+            carrinho.forEach(i => { txt += `*${i.qtd}x ${i.nome}*\nAdic: ${i.adicionais.join(', ')}\nSubtotal: R$ ${i.total.toLocaleString('pt-BR',{minimumFractionDigits:2})}\n\n`; t += i.total; });
+            txt += `*TOTAL: R$ ${t.toLocaleString('pt-BR',{minimumFractionDigits:2})}*\nPagamento: ${document.getElementById('forma-pagamento').value}\n`;
+            if(entregaAtiva) txt += `Endereço: Bairro ${document.getElementById('c-bairro').value}, Q ${document.getElementById('c-quadra').value}, Casa ${document.getElementById('c-casa').value}`;
+            else txt += "Vou retirar no local";
+            window.open(`https://api.whatsapp.com/send?phone=${n}&text=${encodeURIComponent(txt)}`, '_blank');
+        }
+
+        function mostrarAlerta(t, m) { document.getElementById('alert-title').innerText=t; document.getElementById('alert-msg').innerText=m; document.getElementById('custom-alert').style.display='flex'; }
+        function previewImg(i, id) { if (i.files && i.files[0]) { const r = new FileReader(); r.onload = e => document.getElementById(id).src = e.target.result; r.readAsDataURL(i.files[0]); } }
+        
+        window.onload = carregarDadosNuvem;
+    </script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "Parada Obrigatória",
+  "short_name": "Parada",
+  "description": "Cardápio Digital e Pedidos via WhatsApp",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#3E1F15",
+  "theme_color": "#3E1F15",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://via.placeholder.com/192",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "https://via.placeholder.com/512",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}
